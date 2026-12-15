@@ -36,23 +36,6 @@
 
       <!-- Login Form -->
       <form id="frm_login" class="space-y-4 text-left">
-        <!-- Branch Selector (Auto-detect by default) -->
-        <div>
-          <label class="block mb-1 text-xs font-semibold text-slate-700">Cawangan Bertugas</label>
-          <div class="grid grid-cols-3 gap-1.5 bg-slate-100 p-1 rounded-lg border border-slate-200">
-            <button type="button" data-branch="AUTO" class="branch-btn py-1.5 text-[11px] font-bold rounded-md bg-slate-900 text-white shadow transition">
-              Auto
-            </button>
-            <button type="button" data-branch="MH" class="branch-btn py-1.5 text-[11px] font-bold rounded-md text-slate-600 hover:text-slate-900 transition">
-              House (MH)
-            </button>
-            <button type="button" data-branch="MO" class="branch-btn py-1.5 text-[11px] font-bold rounded-md text-slate-600 hover:text-slate-900 transition">
-              Outlet (MO)
-            </button>
-          </div>
-          <input type="hidden" id="preferred_branch" value="AUTO" />
-        </div>
-
         <div>
           <label for="ic_number" class="block mb-1 text-sm font-medium text-gray-700">ID</label>
           <div class="relative">
@@ -121,7 +104,7 @@
           <text x="200" y="362" text-anchor="middle" fill="#000000"
                 font-family="'Montserrat', 'Inter', 'Arial', sans-serif"
                 font-weight="800" font-size="17" letter-spacing="3.5">
-            - ORIGINAL UMT -
+- ORIGINAL UMT -
           </text>
         </svg>
       `;
@@ -134,19 +117,6 @@
         navigator.serviceWorker.register('./sw.js').catch(() => {});
       });
     }
-
-    // Branch Pill Selector
-    document.querySelectorAll('.branch-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('.branch-btn').forEach(b => {
-          b.classList.remove('bg-slate-900', 'text-white', 'shadow');
-          b.classList.add('text-slate-600');
-        });
-        btn.classList.add('bg-slate-900', 'text-white', 'shadow');
-        btn.classList.remove('text-slate-600');
-        document.getElementById('preferred_branch').value = btn.dataset.branch;
-      });
-    });
 
     document.getElementById('ic_number').addEventListener('input', function () {
       this.value = this.value.replace(/\D/g, '').slice(0, 12);
@@ -208,7 +178,6 @@
 
       const icNumber = document.getElementById('ic_number').value.replace(/\D/g, '').trim();
       const password = document.getElementById('password').value.trim();
-      const preferredBranch = document.getElementById('preferred_branch').value;
 
       try {
         if (icNumber.length < 12) {
@@ -222,7 +191,7 @@
             action: 'LOGIN_BY_IC',
             ic_number: icNumber,
             password: password,
-            preferred_branch: preferredBranch
+            preferred_branch: 'AUTO'
           })
         });
 
