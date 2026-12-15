@@ -9,14 +9,12 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Warga Marmoris" />
 
-  <!-- PWA Manifest & Icons for Automatic Browser Install Prompt -->
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/png" href="./icon-512.png" />
   <link rel="apple-touch-icon" href="./icon-512.png" />
 
   <title>Warga Marmoris | Sistem Kehadiran & Portal Rasmi</title>
 
-  <!-- Tailwind CSS & Icons -->
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css" />
@@ -24,12 +22,7 @@
 </head>
 <body class="bg-gradient-to-b from-[#0F172A] via-[#1E293B]/40 to-white min-h-screen font-sans text-slate-900 antialiased">
 
-  <!-- ====================================================================== -->
-  <!-- MAIN LOGIN SCREEN (WARGA MARMORIS - PORTAL RASMI)                      -->
-  <!-- ====================================================================== -->
   <div id="login-view" class="flex flex-col items-center justify-center min-h-screen px-4 py-8">
-
-    <!-- Main Login Card -->
     <div class="w-full max-w-sm bg-white rounded-xl shadow-2xl p-6 space-y-6 text-center border border-slate-200/80">
 
       <!-- Vector Logo: MARMORIS - ORIGINAL UMT - -->
@@ -38,23 +31,39 @@
       <!-- System Title & Subtitle -->
       <div class="space-y-1">
         <h1 class="text-2xl font-bold text-slate-900 tracking-tight">Warga Marmoris</h1>
-        <p class="text-[11px] font-semibold text-slate-600">Sistem Kehadiran & Portal Rasmi Warga Marmoris UMT</p>
         <div class="h-1 w-14 mx-auto rounded-full bg-gradient-to-r from-slate-900 via-slate-600 to-sky-500"></div>
       </div>
 
-      <!-- Login Form (IC Number & Password) -->
+      <!-- Login Form -->
       <form id="frm_login" class="space-y-4 text-left">
+        <!-- Branch Selector (Auto-detect by default) -->
         <div>
-          <label for="ic_number" class="block mb-1 text-sm font-medium text-gray-700">No. Kad Pengenalan (IC Number)</label>
+          <label class="block mb-1 text-xs font-semibold text-slate-700">Cawangan Bertugas</label>
+          <div class="grid grid-cols-3 gap-1.5 bg-slate-100 p-1 rounded-lg border border-slate-200">
+            <button type="button" data-branch="AUTO" class="branch-btn py-1.5 text-[11px] font-bold rounded-md bg-slate-900 text-white shadow transition">
+              Auto
+            </button>
+            <button type="button" data-branch="MH" class="branch-btn py-1.5 text-[11px] font-bold rounded-md text-slate-600 hover:text-slate-900 transition">
+              House (MH)
+            </button>
+            <button type="button" data-branch="MO" class="branch-btn py-1.5 text-[11px] font-bold rounded-md text-slate-600 hover:text-slate-900 transition">
+              Outlet (MO)
+            </button>
+          </div>
+          <input type="hidden" id="preferred_branch" value="AUTO" />
+        </div>
+
+        <div>
+          <label for="ic_number" class="block mb-1 text-sm font-medium text-gray-700">ID</label>
           <div class="relative">
             <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-800">
               <i class="fas fa-id-card"></i>
             </span>
             <input type="text" id="ic_number" required inputmode="numeric" maxlength="14"
-              autocomplete="username" placeholder="Contoh: 030101110123"
+              autocomplete="username" 
               class="w-full pl-10 pr-3 py-2 border border-slate-800 rounded bg-white text-gray-800 font-mono focus:outline-none focus:ring-2 focus:ring-sky-500" />
           </div>
-          <p class="mt-1 text-[11px] text-slate-500">Masukkan 12 digit No. IC tanpa sengkang (-)</p>
+          <p class="mt-1 text-[11px] text-slate-500">Tanpa sengkang (-)</p>
         </div>
 
         <div>
@@ -63,7 +72,7 @@
             <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-800">
               <i class="fas fa-lock"></i>
             </span>
-            <input type="password" id="password" required autocomplete="current-password" placeholder="••••"
+            <input type="password" id="password" required autocomplete="current-password" 
               class="w-full pl-10 pr-10 py-2 border border-slate-800 rounded bg-white text-gray-800 focus:outline-none focus:ring-2 focus:ring-sky-500" />
             <button type="button" id="toggle-pwd" aria-label="Tunjuk Password"
               class="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-slate-900">
@@ -79,7 +88,6 @@
         </button>
       </form>
 
-      <!-- Official System Footer -->
       <div class="text-xs text-gray-400 pt-1">
         <small>Sistem Rasmi Warga Marmoris • Original UMT</small>
       </div>
@@ -87,18 +95,11 @@
   </div>
 
   <script>
-    // ==========================================================================
-    // 1. LIVE GOOGLE APPS SCRIPT API & TARGET GITHUB PWA ATTENDANCE PAGE
-    // ==========================================================================
     const MARMORIS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzUpfy64-dEvfRohpfRyXp7gbvMVaAdn1mIBejCslFI3HW24HHsAYeam0koyy_HvXyH3w/exec';
     const PROFILE_REDIRECT_URL = './kehadiran.html';
     const SESSION_STORAGE_KEY = 'WARGA_MARMORIS_SESSION';
-
     let isProcessingRequest = false;
 
-    // ==========================================================================
-    // 2. VECTOR LOGO FOR MARMORIS - ORIGINAL UMT -
-    // ==========================================================================
     function getMarmorisLogoSvg(sizeClass) {
       return `
         <svg viewBox="0 0 400 390" class="select-none shrink-0 ${sizeClass}" aria-label="MARMORIS - ORIGINAL UMT -">
@@ -126,20 +127,27 @@
       `;
     }
 
-    document.getElementById('login-logo-slot').innerHTML = getMarmorisLogoSvg('h-36 w-auto');
+    document.getElementById('login-logo-slot').innerHTML = getMarmorisLogoSvg('h-32 w-auto');
 
-    // ==========================================================================
-    // 3. REGISTER SERVICE WORKER FOR AUTOMATIC BROWSER INSTALL PROMPT
-    // ==========================================================================
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
         navigator.serviceWorker.register('./sw.js').catch(() => {});
       });
     }
 
-    // ==========================================================================
-    // 4. INPUT HELPERS & REDIRECT TO KEHADIRAN.HTML
-    // ==========================================================================
+    // Branch Pill Selector
+    document.querySelectorAll('.branch-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.branch-btn').forEach(b => {
+          b.classList.remove('bg-slate-900', 'text-white', 'shadow');
+          b.classList.add('text-slate-600');
+        });
+        btn.classList.add('bg-slate-900', 'text-white', 'shadow');
+        btn.classList.remove('text-slate-600');
+        document.getElementById('preferred_branch').value = btn.dataset.branch;
+      });
+    });
+
     document.getElementById('ic_number').addEventListener('input', function () {
       this.value = this.value.replace(/\D/g, '').slice(0, 12);
     });
@@ -155,14 +163,11 @@
 
     function redirectToProfile(sessionData) {
       localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(sessionData));
-
       const targetUrl = new URL(PROFILE_REDIRECT_URL, window.location.href);
       targetUrl.searchParams.set('token', sessionData.token);
-
       window.location.href = targetUrl.toString();
     }
 
-    // Auto-check existing session on load (unless ?logout=1)
     window.addEventListener('DOMContentLoaded', async () => {
       const params = new URLSearchParams(window.location.search);
       if (params.get('logout') === '1') {
@@ -191,9 +196,6 @@
       } catch (e) {}
     });
 
-    // ==========================================================================
-    // 5. LOGIN SUBMISSION
-    // ==========================================================================
     document.getElementById('frm_login').addEventListener('submit', async function (e) {
       e.preventDefault();
       if (isProcessingRequest) return;
@@ -206,6 +208,7 @@
 
       const icNumber = document.getElementById('ic_number').value.replace(/\D/g, '').trim();
       const password = document.getElementById('password').value.trim();
+      const preferredBranch = document.getElementById('preferred_branch').value;
 
       try {
         if (icNumber.length < 12) {
@@ -218,7 +221,8 @@
           body: JSON.stringify({
             action: 'LOGIN_BY_IC',
             ic_number: icNumber,
-            password: password
+            password: password,
+            preferred_branch: preferredBranch
           })
         });
 
@@ -227,19 +231,21 @@
           throw new Error(json.error || 'No. Kad Pengenalan atau Password tidak tepat.');
         }
 
+        const branchLabel = json.data.branchInfo?.name || json.data.branch;
+
         Swal.fire({
           toast: true,
           position: 'top',
           icon: 'success',
-          title: 'Log Masuk Berjaya',
+          title: `Log Masuk Berjaya (${branchLabel})`,
           text: `Selamat datang, ${json.data.user.Name}`,
           showConfirmButton: false,
-          timer: 1000
+          timer: 1100
         });
 
         setTimeout(() => {
           redirectToProfile(json.data);
-        }, 500);
+        }, 550);
 
       } catch (err) {
         Swal.fire({
