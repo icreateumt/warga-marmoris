@@ -37,16 +37,16 @@
       <!-- Login Form -->
       <form id="frm_login" class="space-y-4 text-left">
         <div>
-          <label for="ic_number" class="block mb-1 text-sm font-medium text-gray-700">ID</label>
+          <label for="user_id" class="block mb-1 text-sm font-medium text-gray-700">User ID</label>
           <div class="relative">
             <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-800">
-              <i class="fas fa-id-card"></i>
+              <i class="fas fa-user"></i>
             </span>
-            <input type="text" id="ic_number" required inputmode="numeric" maxlength="14"
-              autocomplete="username" 
+            <input type="text" id="user_id" required autocomplete="username" autocapitalize="none" spellcheck="false"
+              
               class="w-full pl-10 pr-3 py-2 border border-slate-800 rounded bg-white text-gray-800 font-mono focus:outline-none focus:ring-2 focus:ring-sky-500" />
           </div>
-          <p class="mt-1 text-[11px] text-slate-500">Tanpa sengkang (-)</p>
+          <p class="mt-1 text-[11px] text-slate-500"></p>
         </div>
 
         <div>
@@ -55,7 +55,7 @@
             <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-800">
               <i class="fas fa-lock"></i>
             </span>
-            <input type="password" id="password" required autocomplete="current-password" 
+            <input type="password" id="password" required autocomplete="current-password"
               class="w-full pl-10 pr-10 py-2 border border-slate-800 rounded bg-white text-gray-800 focus:outline-none focus:ring-2 focus:ring-sky-500" />
             <button type="button" id="toggle-pwd" aria-label="Tunjuk Password"
               class="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-slate-900">
@@ -104,7 +104,7 @@
           <text x="200" y="362" text-anchor="middle" fill="#000000"
                 font-family="'Montserrat', 'Inter', 'Arial', sans-serif"
                 font-weight="800" font-size="17" letter-spacing="3.5">
-- ORIGINAL UMT -
+            - ORIGINAL UMT -
           </text>
         </svg>
       `;
@@ -117,10 +117,6 @@
         navigator.serviceWorker.register('./sw.js').catch(() => {});
       });
     }
-
-    document.getElementById('ic_number').addEventListener('input', function () {
-      this.value = this.value.replace(/\D/g, '').slice(0, 12);
-    });
 
     document.getElementById('toggle-pwd').addEventListener('click', function () {
       const inp = document.getElementById('password');
@@ -174,22 +170,22 @@
       const btn = document.getElementById('btn-login');
       const btnTxt = document.getElementById('btn-login-text');
       btn.disabled = true;
-      btnTxt.textContent = 'Mengesahkan No. IC...';
+      btnTxt.textContent = 'Mengesahkan User ID...';
 
-      const icNumber = document.getElementById('ic_number').value.replace(/\D/g, '').trim();
+      const userId = document.getElementById('user_id').value.trim();
       const password = document.getElementById('password').value.trim();
 
       try {
-        if (icNumber.length < 12) {
-          throw new Error('Sila masukkan 12 digit No. Kad Pengenalan yang sah.');
+        if (!userId) {
+          throw new Error('Sila masukkan User ID anda.');
         }
 
         const res = await fetch(MARMORIS_SCRIPT_URL, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify({
-            action: 'LOGIN_BY_IC',
-            ic_number: icNumber,
+            action: 'LOGIN_BY_USER_ID',
+            user_id: userId,
             password: password,
             preferred_branch: 'AUTO'
           })
@@ -197,7 +193,7 @@
 
         const json = await res.json();
         if (!json.ok) {
-          throw new Error(json.error || 'No. Kad Pengenalan atau Password tidak tepat.');
+          throw new Error(json.error || 'User ID atau Password tidak tepat.');
         }
 
         const branchLabel = json.data.branchInfo?.name || json.data.branch;
