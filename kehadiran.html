@@ -45,23 +45,47 @@
   <main class="max-w-md mx-auto px-4 pt-5 space-y-5">
 
     <!-- Staff Profile Card -->
-    <section class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4 flex items-center justify-between">
-      <div class="space-y-0.5 pr-2">
-        <div class="flex items-center gap-1.5 flex-wrap">
-          <span id="staff-role" class="inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-sky-100 text-sky-800">
-            CREW
-          </span>
-          <span id="staff-rate-badge" class="inline-block text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
-            RM 6.00/jam
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4 space-y-3">
+      <div class="flex items-center justify-between">
+        <div class="space-y-0.5 pr-2">
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <span id="staff-role" class="inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-sky-100 text-sky-800">
+              CREW
+            </span>
+            <span id="staff-rate-badge" class="inline-block text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+              RM 6.00/jam
+            </span>
+          </div>
+          <h2 id="staff-name" class="text-base font-bold text-slate-900 leading-snug pt-0.5">Memuatkan...</h2>
+          <p class="text-xs text-slate-500 font-mono">
+            ID: <span id="staff-userid" class="font-semibold text-slate-700">-</span> • Matrik: <span id="staff-matric" class="font-semibold text-slate-700">-</span>
+          </p>
+        </div>
+
+        <!-- Clickable Profile Avatar + Camera Badge -->
+        <div class="relative shrink-0">
+          <input type="file" id="profile-pic-input" accept="image/*" class="hidden" />
+          <button type="button" id="btn-change-avatar" title="Tukar Gambar Profil"
+            class="w-14 h-14 rounded-full bg-slate-900 text-white flex items-center justify-center font-bold text-lg overflow-hidden border-2 border-slate-200 shadow-sm relative group">
+            <img id="staff-avatar-img" src="" alt="Profil" class="w-full h-full object-cover hidden" />
+            <span id="staff-initials">WM</span>
+          </button>
+          <span class="pointer-events-none absolute -bottom-0.5 -right-0.5 w-5 h-5 rounded-full bg-sky-600 text-white flex items-center justify-center text-[10px] border-2 border-white shadow">
+            <i class="fas fa-camera"></i>
           </span>
         </div>
-        <h2 id="staff-name" class="text-base font-bold text-slate-900 leading-snug pt-0.5">Memuatkan...</h2>
-        <p class="text-xs text-slate-500 font-mono">
-          Matrik: <span id="staff-matric" class="font-semibold text-slate-700">-</span> • IC: <span id="staff-ic">-</span>
-        </p>
       </div>
-      <div class="w-12 h-12 rounded-full bg-slate-900 text-white flex items-center justify-center font-bold text-lg shrink-0" id="staff-initials">
-        WM
+
+      <!-- Account Actions Row -->
+      <div class="pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2">
+        <button type="button" id="btn-trigger-upload"
+          class="flex-1 py-1.5 px-2.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition flex items-center justify-center gap-1.5">
+          <i class="fas fa-image text-slate-500"></i> Gambar Profil
+        </button>
+        <button type="button" id="btn-change-password"
+          class="flex-1 py-1.5 px-2.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition flex items-center justify-center gap-1.5">
+          <i class="fas fa-key text-slate-500"></i> Tukar Password
+        </button>
       </div>
     </section>
 
@@ -210,6 +234,163 @@
 
     document.getElementById('btn-logout').addEventListener('click', logoutNow);
 
+    // --- PROFILE PICTURE UPLOAD & CLIENT COMPRESSION ---
+    const picInput = document.getElementById('profile-pic-input');
+    document.getElementById('btn-change-avatar').addEventListener('click', () => picInput.click());
+    document.getElementById('btn-trigger-upload').addEventListener('click', () => picInput.click());
+
+    function compressImageToBase64(file, maxSize = 400) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement('canvas');
+            let w = img.width;
+            let h = img.height;
+            if (w > h) {
+              if (w > maxSize) { h = Math.round(h * maxSize / w); w = maxSize; }
+            } else {
+              if (h > maxSize) { w = Math.round(w * maxSize / h); h = maxSize; }
+            }
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, w, h);
+            resolve(canvas.toDataURL('image/jpeg', 0.82));
+          };
+          img.onerror = reject;
+          img.src = e.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    picInput.addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+
+      Swal.fire({
+        title: 'Memuat naik gambar...',
+        allowOutsideClick: false,
+        didOpen: () => Swal.showLoading()
+      });
+
+      try {
+        const compressedDataUrl = await compressImageToBase64(file, 400);
+        const res = await fetch(MARMORIS_SCRIPT_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'UPLOAD_PROFILE_PIC',
+            token: currentSession.token,
+            base64_data: compressedDataUrl,
+            mime_type: 'image/jpeg'
+          })
+        });
+        const json = await res.json();
+        if (!json.ok) throw new Error(json.error);
+
+        // Papar segera pada UI & kemaskini localStorage
+        const avatarImg = document.getElementById('staff-avatar-img');
+        const initialsEl = document.getElementById('staff-initials');
+        avatarImg.src = compressedDataUrl;
+        avatarImg.classList.remove('hidden');
+        initialsEl.classList.add('hidden');
+
+        if (currentSession?.user) {
+          currentSession.user.Profile_Pic = json.data.profilePicUrl;
+          localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(currentSession));
+        }
+
+        Swal.fire({
+          icon: 'success',
+          title: 'Berjaya!',
+          text: json.data.message,
+          confirmButtonColor: '#0F172A'
+        });
+      } catch (err) {
+        Swal.fire({ icon: 'error', title: 'Gagal Muat Naik', text: err.message, confirmButtonColor: '#0F172A' });
+      } finally {
+        picInput.value = '';
+      }
+    });
+
+    // --- CHANGE PASSWORD MODAL ---
+    document.getElementById('btn-change-password').addEventListener('click', async () => {
+      const { value: formValues } = await Swal.fire({
+        title: 'Tukar Kata Laluan',
+        html: `
+          <div class="space-y-3 text-left text-sm pt-1">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Kata Laluan Semasa</label>
+              <input id="swal-old-pwd" type="password" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900" placeholder="Masukkan kata laluan lama" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Kata Laluan Baharu</label>
+              <input id="swal-new-pwd" type="password" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900" placeholder="Minimum 4 aksara" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Sahkan Kata Laluan Baharu</label>
+              <input id="swal-confirm-pwd" type="password" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900" placeholder="Taip semula kata laluan baharu" />
+            </div>
+          </div>
+        `,
+        focusConfirm: false,
+        showCancelButton: true,
+        confirmButtonText: 'Simpan Password',
+        cancelButtonText: 'Batal',
+        confirmButtonColor: '#0F172A',
+        preConfirm: () => {
+          const oldPwd = document.getElementById('swal-old-pwd').value.trim();
+          const newPwd = document.getElementById('swal-new-pwd').value.trim();
+          const confirmPwd = document.getElementById('swal-confirm-pwd').value.trim();
+          if (!oldPwd || !newPwd || !confirmPwd) {
+            Swal.showValidationMessage('Sila lengkapkan semua medan.');
+            return false;
+          }
+          if (newPwd.length < 4) {
+            Swal.showValidationMessage('Kata laluan baharu minimum 4 aksara.');
+            return false;
+          }
+          if (newPwd !== confirmPwd) {
+            Swal.showValidationMessage('Pengesahan kata laluan baharu tidak sepadan.');
+            return false;
+          }
+          return { oldPwd, newPwd };
+        }
+      });
+
+      if (!formValues) return;
+
+      Swal.fire({ title: 'Mengemaskini kata laluan...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+
+      try {
+        const res = await fetch(MARMORIS_SCRIPT_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'CHANGE_PASSWORD',
+            token: currentSession.token,
+            old_password: formValues.oldPwd,
+            new_password: formValues.newPwd
+          })
+        });
+        const json = await res.json();
+        if (!json.ok) throw new Error(json.error);
+
+        Swal.fire({
+          icon: 'success',
+          title: 'Berjaya!',
+          text: json.data.message,
+          confirmButtonColor: '#0F172A'
+        });
+      } catch (err) {
+        Swal.fire({ icon: 'error', title: 'Ralat', text: err.message, confirmButtonColor: '#0F172A' });
+      }
+    });
+
     // Filter Mode Tabs
     const tabMonth = document.getElementById('tab-mode-month');
     const tabRange = document.getElementById('tab-mode-range');
@@ -236,7 +417,7 @@
       groupMonth.classList.add('hidden');
     });
 
-    // GPS Geofencing (Dynamic per branch coordinates)
+    // GPS Geofencing
     function calcDistanceMeters(lat1, lon1, lat2, lon2) {
       const R = 6371000;
       const toRad = d => d * Math.PI / 180;
@@ -445,12 +626,23 @@
       document.getElementById('staff-rate-badge').textContent = rateText;
 
       document.getElementById('staff-name').textContent = u.Name || '-';
+      document.getElementById('staff-userid').textContent = u.User_ID || '-';
       document.getElementById('staff-matric').textContent = u.Matric_ID || '-';
-      document.getElementById('staff-ic').textContent = u.Ic_Number || '-';
       document.getElementById('staff-role').textContent = u.Roles || 'CREW';
 
       const initials = String(u.Name || 'WM').split(' ').slice(0, 2).map(w => w[0]).join('').toUpperCase();
-      document.getElementById('staff-initials').textContent = initials;
+      const initialsEl = document.getElementById('staff-initials');
+      const avatarImg = document.getElementById('staff-avatar-img');
+      initialsEl.textContent = initials;
+
+      if (u.Profile_Pic) {
+        avatarImg.src = u.Profile_Pic;
+        avatarImg.classList.remove('hidden');
+        initialsEl.classList.add('hidden');
+      } else {
+        avatarImg.classList.add('hidden');
+        initialsEl.classList.remove('hidden');
+      }
 
       const emailInp = document.getElementById('recipient_email');
       if (!emailInp.value && u.Email) emailInp.value = u.Email;
